@@ -528,7 +528,8 @@ function draw() {
 
 function drawEffect() {
   if (effect.age < FLASH_MS) {
-    ctx.fillStyle = `rgba(255,255,255,${0.8 * (1 - effect.age / FLASH_MS)})`;
+    ctx.globalAlpha = 0.8 * (1 - effect.age / FLASH_MS);
+    ctx.fillStyle = skin.flash ?? '#fff';
     for (const r of effect.rows) ctx.fillRect(0, r * BLOCK, canvas.width, BLOCK);
   }
   const t = effect.age / POPUP_MS;
@@ -548,10 +549,11 @@ function drawEffect() {
 }
 
 function drawFreeze() {
-  ctx.strokeStyle = '#4dd0e1';
+  const color = skin.freeze ?? '#4dd0e1';
+  ctx.strokeStyle = color;
   ctx.lineWidth = 4;
   ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
-  ctx.fillStyle = '#4dd0e1';
+  ctx.fillStyle = color;
   ctx.font = 'bold 18px system-ui, sans-serif';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'top';
