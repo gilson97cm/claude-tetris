@@ -39,6 +39,33 @@
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
             <li><kbd>P</kbd> pausa</li>
+            <li><kbd>M</kbd> sonido</li>
+          </ul>
+        </div>
+      </aside>
+
+      <aside class="panel">
+        <div class="panel-section">
+          <span class="label">COMBO</span>
+          <span class="value" id="combo">x1</span>
+        </div>
+        <div class="panel-section">
+          <span class="label">MODO</span>
+          <div id="mode-list"></div>
+        </div>
+        <div class="panel-section">
+          <span class="label">OBJETIVO</span>
+          <p id="goal"></p>
+          <span class="value" id="progress"></span>
+        </div>
+        <div class="panel-section controls">
+          <span class="label">PODERES</span>
+          <ul>
+            <li>💣 destruye 3×3</li>
+            <li>⚡ fila y columna</li>
+            <li>🎨 color → comodín ★</li>
+            <li>🧲 compacta huecos</li>
+            <li>❄️ congela 5 s</li>
           </ul>
         </div>
       </aside>
@@ -47,6 +74,7 @@
         <div class="overlay-box">
           <p id="overlay-title">GAME OVER</p>
           <p id="overlay-score"></p>
+          <button id="next-btn" hidden>Siguiente desafío</button>
           <button id="restart-btn">Reiniciar</button>
         </div>
       </div>

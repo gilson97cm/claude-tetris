@@ -22,14 +22,19 @@ Verify changes by playing in the browser.
 All logic is in `game.js`, a classic script (not a module) loaded at the end of `<body>`. It grabs DOM elements by id at load and calls `init()` immediately, so ids in `index.html` must match.
 
 - **State**: module-level `let` variables (`board`, `current`, `next`, `score`, `paused`, ...), all reset in `init()`, which is also the restart handler. New state must be reset there too.
-- **Color index is the shared key**: `PIECES[type]` matrices hold the piece's type number (1–7) in filled cells, `merge()` copies it into `board`, and `drawBlock()` looks it up in `COLORS`. `0` is empty; index 0 of both arrays is `null`. A new piece needs matching entries in both arrays, plus the hardcoded `7` in `randomPiece()`.
+- **Color index is the shared key**: `PIECES[type]` matrices hold the piece's type number (1–17) in filled cells, `merge()` copies it into `board`, and `drawBlock()` looks it up in `COLORS`. `0` is empty; index 0 of both arrays is `null`. `COLORS` has two extra entries, `WILDCARD` (18) and `GARBAGE` (19), board cells with no piece. A new piece needs matching entries in both arrays, plus its type in the lists `randomType()` picks from (`STANDARD_TYPES`, `PENTOMINO_TYPES`, `HOLLOW_TYPE`, `POWER_TYPES`).
+- **Queued pieces**: the 1×1 (`SINGLE_TYPE`, after clearing 4+ lines) and power pieces (`POWER_TYPES`, every `LINES_PER_POWER` lines) never come from `randomType()`. `clearLines()` pushes them to `pendingTypes`, and `spawn()` takes `next` from there first.
+- **Powers**: `lockPiece()` calls `applyPower()` instead of `merge()` for power pieces, so they never enter `board`. `isComplete()` lets a row with a wildcard clear with one gap. `freezeLeft` (ms) stops gravity in `loop()`.
+- **Scoring**: `clearLines(tSpin)` calls `scoreTurn()` before updating `level`, for every lock (it also resets `combo`). T-spin must be detected (`isTSpin()`) before `merge()`; any code that moves `current` must set `lastMoveRotated = false`.
+- **Effects**: `celebrate()` sets `effect` (flash and popup, drawn by `drawEffect()`, aged in `loop()`), shakes the canvas and plays Web Audio notes. `muted`, `audio` and `mode` intentionally survive `init()`.
+- **Modes**: `MODES` declares classic and the challenges as data (`lines`, `timeMs`, `garbageMs`, `prefilled`, `invisible`, `reverseFromLevel`); the mode buttons are built from it. `mode` survives `init()`, so restart replays the same challenge. Wins go through `winChallenge()`: line goals are checked in `lockPiece()`, time in `loop()`. Garbage can push `current` above row 0, so `lockPiece()` checks `isAboveTop()` first.
 - **Movement**: every move or rotation is tested with `collide(shape, x, y)` before mutating `current`. `tryRotate()` tries horizontal kicks 0, ±1, ±2 (not SRS).
-- **Locking**: gravity (`loop`), `softDrop()` and `hardDrop()` all end in `lockPiece()` → `merge()` → `clearLines()` → `spawn()`. `spawn()` calls `endGame()` if the new piece collides.
+- **Locking**: gravity (`loop`), `softDrop()` and `hardDrop()` all end in `lockPiece()` → `merge()` (or `applyPower()`) → `clearLines()` → `spawn()`. `spawn()` calls `endGame()` if the new piece collides.
 - **Rendering**: `loop()` redraws the whole board each `requestAnimationFrame`. The next-piece canvas and HUD are not part of it: they update only through `drawNext()` (from `spawn()`) and `updateHUD()`.
-- **Overlay**: one `#overlay` element serves both pause and game over, toggled with the `hidden` class.
+- **Overlay**: one `#overlay` element serves pause, game over and challenge won. Open it with `showOverlay()`.
 
 ## Gotchas
 
-- Changing `COLS`, `ROWS` or `BLOCK` requires updating `width`/`height` of `<canvas id="board">` in `index.html` (`COLS × BLOCK` by `ROWS × BLOCK`).
+- Changing `COLS`, `ROWS` or `BLOCK` requires updating `width`/`height` of `<canvas id="board">` in `index.html` (`COLS × BLOCK` by `ROWS × BLOCK`), and the `.overlay` width in `style.css`.
 - The initial `level` and `dropInterval` are set in `init()`, while the speed formula is in `clearLines()`; keep them consistent.
 - `loop()` always requests another frame at its end, so `cancelAnimationFrame(animId)` called from within it (e.g. gravity lock → `endGame()`) does not stop the loop.

@@ -109,10 +109,46 @@ kbd {
   color: #aaa;
 }
 
+/* ---- Modos ---- */
+#mode-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#mode-list button {
+  background: #22223a;
+  border: 1px solid #3a3a5a;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: #aaa;
+  text-align: left;
+  cursor: pointer;
+}
+
+#mode-list button:hover,
+#mode-list button.active {
+  border-color: #7aa2f7;
+  color: #7aa2f7;
+}
+
+#goal {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #aaa;
+}
+
+#progress {
+  font-size: 20px;
+}
+
 /* ---- Overlay ---- */
 .overlay {
   position: absolute;
-  inset: 0;
+  inset: 0 auto 0 0;
+  width: 300px; /* solo el tablero: el selector de modo sigue accesible */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -140,13 +176,18 @@ kbd {
   color: #e57373;
 }
 
+#overlay-title.won {
+  color: #81c784;
+}
+
 #overlay-score {
   font-family: 'Courier New', Courier, monospace;
   font-size: 14px;
   color: #7aa2f7;
 }
 
-#restart-btn {
+#restart-btn,
+#next-btn {
   margin-top: 8px;
   background: #7aa2f7;
   color: #0f0f17;
@@ -160,6 +201,7 @@ kbd {
   transition: background 0.15s;
 }
 
-#restart-btn:hover {
+#restart-btn:hover,
+#next-btn:hover {
   background: #9bbdff;
 }

@@ -35,12 +35,34 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 
 - Tablero de **10 × 20** celdas.
 - Las **7 piezas estándar** (I, O, T, S, Z, J, L) con colores diferenciados.
+- **Piezas especiales** ocasionales:
+  - Pentominós **+**, **U** e **Y** (12 % de las piezas en total).
+  - **3×3 hueca** como reto (3 %).
+  - **1×1** como recompensa: tras un Tetris (4 líneas a la vez) aparece en la vista previa.
+- **Piezas de poder** (1×1): cada 5 líneas entra una al azar en la vista previa. Su efecto se activa al fijarse y la pieza se consume:
+  - 💣 **Bomba**: destruye el área 3×3 centrada donde cae.
+  - ⚡ **Rayo**: limpia la fila y la columna donde cae (lo de encima baja una fila).
+  - 🎨 **Tinte**: convierte en comodines (★) todos los bloques del color sobre el que cae; si cae en el suelo o sobre un comodín, los del color más abundante. Una fila con algún comodín se completa aunque le falte un bloque.
+  - 🧲 **Gravedad**: compacta los huecos de cada columna.
+  - ❄️ **Congelar**: detiene la caída automática 5 s; puedes seguir moviendo, rotando y soltando piezas.
 - **Rotación** con _wall kicks_ básicos (pequeños desplazamientos para que la pieza pueda rotar pegada a la pared).
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
+- **Combo**: limpiar líneas en turnos consecutivos multiplica sus puntos (x2, x3, x4…). Una pieza que no limpia lo reinicia; una pieza de poder que no limpia, no.
+- **Bonus** (todos se multiplican por el nivel):
+  - **T-spin**: 400 sin líneas; 800 / 1200 / 1600 con 1 / 2 / 3 líneas, en lugar de los puntos normales. Cuenta si la T se fija justo tras rotar con 3 o más esquinas bloqueadas.
+  - **Back-to-back**: ×1,5 si un Tetris o T-spin con líneas sigue a otro sin limpiezas menores entre medias.
+  - **Perfect clear**: +800 / 1200 / 1800 / 2000 por 1 / 2 / 3 / 4+ líneas si el tablero queda vacío (no lo multiplica el combo).
+- **Efectos** al encadenar: destello de filas, textos, sacudida del tablero y sonidos que suben de tono con el combo.
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
+- **Modo desafío**: elige un nivel en el panel **MODO**. Al superarlo puedes pasar al siguiente.
+  1. **Contrarreloj**: limpia 40 líneas en 2 minutos.
+  2. **Basura**: sobrevive 2 minutos con una fila de basura subiendo cada 10 s (la barra roja inferior avisa).
+  3. **Bloques fijos**: limpia 20 líneas en un tablero con bloques pre-colocados.
+  4. **Invisible**: limpia 15 líneas; las piezas dejan de verse al fijarse.
+  5. **Rotación inversa**: limpia 40 líneas; el giro se invierte desde el nivel 3.
 - **Pausa** y **Game Over** con opción de reinicio.
 
 ---
@@ -85,6 +107,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
+| `M`       | Activar / silenciar sonido        |
 
 ---
 
@@ -108,13 +131,13 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 
 Contiene toda la lógica del juego. A grandes rasgos:
 
-- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–7) que identifica la pieza.
+- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–12, 18 para un comodín, 19 para basura o bloques pre-colocados) que identifica la pieza.
 - **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
 - **Detección de colisiones** (`collide`): comprueba que ninguna celda de la pieza salga del tablero ni se solape con bloques ya fijados.
 - **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
-- **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
+- **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual y el combo, más los bonus (`scoreTurn`); el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 
@@ -123,7 +146,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ```
 init()
   ├─ createBoard()                  → matriz vacía
-  ├─ next = randomPiece()
+  ├─ next = createPiece(randomType())
   ├─ spawn()                        → mueve next a current y genera nueva next
   └─ requestAnimationFrame(loop)
         ↓
@@ -173,7 +196,12 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `COLORS`       | Paleta de colores por tipo de pieza      | 19 colores            |
+| `MODES`        | Desafíos: objetivo, tiempo y reglas      | clásico + 5           |
+| `PENTOMINO_CHANCE` | Probabilidad de pentominó (+, U, Y) | `0.12`             |
+| `HOLLOW_CHANCE` | Probabilidad de la 3×3 hueca          | `0.03`                |
+| `LINES_PER_POWER` | Líneas entre piezas de poder       | `5`                   |
+| `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
