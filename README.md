@@ -17,10 +17,13 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Skins](#skins)
+    - [Añadir una skin](#añadir-una-skin)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
     - [3. `game.js`](#3-gamejs)
+    - [4. `skins/`](#4-skins)
     - [Flujo del juego](#flujo-del-juego)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
@@ -63,6 +66,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
   3. **Bloques fijos**: limpia 20 líneas en un tablero con bloques pre-colocados.
   4. **Invisible**: limpia 15 líneas; las piezas dejan de verse al fijarse.
   5. **Rotación inversa**: limpia 40 líneas; el giro se invierte desde el nivel 3.
+- **Skins**: cuatro apariencias completas (Retro, Neon, Pastel y Pixel art) que se cambian al instante en el panel **SKIN**. Más detalles en [Skins](#skins).
 - **Pausa** y **Game Over** con opción de reinicio.
 
 ---
@@ -111,9 +115,62 @@ Después abre `http://localhost:8000` en el navegador.
 
 ---
 
+## Skins
+
+Cada skin cambia la apariencia completa: los colores de las piezas, la forma de dibujar los bloques y los colores de la página.
+
+| Skin          | Aspecto                                                |
+| ------------- | ------------------------------------------------------ |
+| **Retro**     | Bloques cuadrados y colores planos. Es la inicial      |
+| **Neon**      | Fondo negro y bloques con resplandor (`shadowBlur`)    |
+| **Pastel**    | Colores suaves y bloques de bordes redondeados         |
+| **Pixel art** | Patrón de textura dibujado sobre cada bloque           |
+
+Para cambiarla, pulsa su botón en la sección **SKIN** del panel derecho. Se aplica sin recargar la página ni reiniciar la partida, y la elección se guarda en `localStorage` (clave `tetris-skin`) para la próxima visita.
+
+### Añadir una skin
+
+1. Crea un archivo en `skins/`, por ejemplo `skins/oceano.js`, que registre la skin en `window.SKINS`:
+
+   ```js
+   (window.SKINS ??= {}).oceano = {
+     name: 'Océano',          // texto del botón
+     colors: [null, /* 19 colores, con los mismos índices que COLORS en game.js */],
+     grid: '#12324a',         // líneas de la cuadrícula
+     icon: '#ffffff',         // ★ y demás iconos
+     css: { '--bg': '#041520', '--accent': '#4dd0e1' },
+     drawBlock(context, px, py, size, color, colorIndex) {
+       // px, py: esquina superior izquierda de la celda, en píxeles
+       context.fillStyle = color;
+       context.fillRect(px + 1, py + 1, size - 2, size - 2);
+     },
+   };
+   ```
+
+2. Cárgalo en `index.html` **antes** de `game.js`:
+
+   ```html
+   <script src="skins/oceano.js"></script>
+   ```
+
+En `css` puedes redefinir cualquiera de las variables de `:root` en `style.css`; las que omitas conservan el valor de Retro:
+
+| Variable                                                 | Uso                                                 |
+| -------------------------------------------------------- | --------------------------------------------------- |
+| `--bg`, `--text`, `--font`                               | Fondo, texto y tipografía de la página              |
+| `--surface`, `--border`                                  | Fondo y borde del tablero y de la vista previa      |
+| `--board-shadow`                                         | Sombra del tablero (valor completo de `box-shadow`) |
+| `--accent`, `--accent-hover`, `--on-accent`              | Título, marcadores, opción activa y botones         |
+| `--label`, `--muted`                                     | Etiquetas y texto secundario                        |
+| `--control-bg`, `--control-border`, `--control-text`     | Teclas y botones de modo y skin                     |
+| `--overlay-bg`, `--danger`, `--success`                  | Overlay y sus títulos de derrota y victoria         |
+| `--radius`                                               | Radio de las esquinas, siempre con unidad (`0px`)   |
+
+---
+
 ## Cómo funciona
 
-El juego se compone de tres archivos que cooperan:
+El juego se compone de tres archivos principales y una carpeta de skins que cooperan:
 
 ### 1. `index.html`
 
@@ -121,11 +178,12 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Un segundo panel con el combo, los selectores de modo y de skin, el objetivo y la lista de poderes.
 - Un overlay para los estados **PAUSA** y **GAME OVER**.
 
 ### 2. `style.css`
 
-Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays.
+Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipografía monoespaciada para los marcadores y _backdrop blur_ en los overlays. Los colores, el radio de las esquinas y la tipografía son variables CSS en `:root`, que cada skin puede redefinir.
 
 ### 3. `game.js`
 
@@ -140,6 +198,10 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual y el combo, más los bonus (`scoreTurn`); el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+
+### 4. `skins/`
+
+Un archivo por skin (`neon.js`, `pastel.js` y `pixel.js`) con su paleta, sus variables CSS y su función `drawBlock`. Retro está integrada en `game.js`. Al elegir una skin, `applySkin` aplica sus variables a la página y el juego pasa a dibujar con su paleta y su función.
 
 ### Flujo del juego
 
@@ -180,8 +242,12 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ```
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
-├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── style.css       # Estilos del juego y variables de tema
+├── game.js         # Toda la lógica del Tetris y la skin Retro
+├── skins/
+│   ├── neon.js     # Skin Neon
+│   ├── pastel.js   # Skin Pastel
+│   └── pixel.js    # Skin Pixel art
 └── README.md
 ```
 
@@ -196,7 +262,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 19 colores            |
+| `COLORS`       | Paleta de Retro, por tipo de pieza       | 19 colores            |
 | `MODES`        | Desafíos: objetivo, tiempo y reglas      | clásico + 5           |
 | `PENTOMINO_CHANCE` | Probabilidad de pentominó (+, U, Y) | `0.12`             |
 | `HOLLOW_CHANCE` | Probabilidad de la 3×3 hueca          | `0.03`                |
@@ -204,6 +270,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+
+Los colores de la página están en las variables de `:root` de `style.css`. Los de las demás skins, en su archivo de `skins/` (ver [Skins](#skins)).
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 
