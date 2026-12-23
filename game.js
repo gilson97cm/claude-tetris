@@ -4,6 +4,7 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
+// colors of the retro skin; the other skins bring their own list, same indexes
 const COLORS = [
   null,
   '#4dd0e1', // I - cyan
@@ -95,6 +96,26 @@ const MODES = [
   { name: '5. Rotación inversa', goal: 'Limpia 40 líneas: el giro se invierte desde el nivel 3', lines: 40, reverseFromLevel: 3 },
 ];
 
+// skins/*.js register here too, before this script runs
+(window.SKINS ??= {}).retro = {
+  name: 'Retro',
+  colors: COLORS,
+  grid: '#22222e',
+  icon: '#fff',
+  css: {},
+  drawBlock(context, px, py, size, color) {
+    context.fillStyle = color;
+    context.fillRect(px + 1, py + 1, size - 2, size - 2);
+    // highlight
+    context.fillStyle = 'rgba(255,255,255,0.12)';
+    context.fillRect(px + 1, py + 1, size - 2, 4);
+  },
+};
+
+// only the skins whose file loaded
+const SKIN_IDS = ['retro', 'neon', 'pastel', 'pixel'].filter(id => window.SKINS[id]);
+const SKIN_KEY = 'tetris-skin';
+
 const PREFILLED_ROWS = [
   '#...##...#',
   '..#....#..',
@@ -118,6 +139,7 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const nextBtn = document.getElementById('next-btn');
 const modeList = document.getElementById('mode-list');
+const skinList = document.getElementById('skin-list');
 const goalEl = document.getElementById('goal');
 const progressEl = document.getElementById('progress');
 
@@ -125,6 +147,7 @@ let board, current, next, score, lines, level, paused, gameOver, lastTime, dropA
 
 // user choices and browser resource: not reset by init()
 let mode = MODES[0];
+let skin = window.SKINS.retro;
 let muted = false;
 let audio = null;
 
@@ -309,12 +332,12 @@ function celebrate(rows, labels, tSpin, perfect) {
   effect = { rows, labels, age: 0 };
 
   if (labels.length) {
-    const glow = { boxShadow: ['0 0 60px #e040fb', '0 0 40px rgba(0, 0, 0, 0.6)'] };
+    // no end keyframe: it fades to the shadow set by the current skin
+    canvas.animate([{ offset: 0, boxShadow: '0 0 60px #e040fb' }], 350);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const d = Math.min(2 + combo, 8);
-      glow.transform = ['none', `translate(${d}px, ${d}px)`, `translate(-${d}px, 0)`, `translate(${d / 2}px, -${d / 2}px)`, 'none'];
+      canvas.animate({ transform: ['none', `translate(${d}px, ${d}px)`, `translate(-${d}px, 0)`, `translate(${d / 2}px, -${d / 2}px)`, 'none'] }, 350);
     }
-    canvas.animate(glow, 350);
   }
 
   // each combo step raises the pitch two semitones
@@ -439,15 +462,10 @@ function updateProgress() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  skin.drawBlock(context, x * size, y * size, size, skin.colors[colorIndex], colorIndex);
   if (ICONS[colorIndex]) {
-    context.fillStyle = '#fff';
+    context.fillStyle = skin.icon;
     context.font = `${size * 0.6}px system-ui, sans-serif`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
@@ -457,7 +475,7 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  ctx.strokeStyle = skin.grid;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -510,7 +528,8 @@ function draw() {
 
 function drawEffect() {
   if (effect.age < FLASH_MS) {
-    ctx.fillStyle = `rgba(255,255,255,${0.8 * (1 - effect.age / FLASH_MS)})`;
+    ctx.globalAlpha = 0.8 * (1 - effect.age / FLASH_MS);
+    ctx.fillStyle = skin.flash ?? '#fff';
     for (const r of effect.rows) ctx.fillRect(0, r * BLOCK, canvas.width, BLOCK);
   }
   const t = effect.age / POPUP_MS;
@@ -530,10 +549,11 @@ function drawEffect() {
 }
 
 function drawFreeze() {
-  ctx.strokeStyle = '#4dd0e1';
+  const color = skin.freeze ?? '#4dd0e1';
+  ctx.strokeStyle = color;
   ctx.lineWidth = 4;
   ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
-  ctx.fillStyle = '#4dd0e1';
+  ctx.fillStyle = color;
   ctx.font = 'bold 18px system-ui, sans-serif';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'top';
@@ -549,6 +569,28 @@ function drawNext() {
   for (let r = 0; r < shape.length; r++)
     for (let c = 0; c < shape[r].length; c++)
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
+}
+
+function savedSkin() {
+  let id = null;
+  try { id = localStorage.getItem(SKIN_KEY); } catch {} // storage can be blocked
+  return SKIN_IDS.includes(id) ? id : 'retro';
+}
+
+function setSkin(id) {
+  const style = document.documentElement.style;
+  for (const name of Object.keys(skin.css)) style.removeProperty(name);
+  skin = window.SKINS[id];
+  for (const [name, value] of Object.entries(skin.css)) style.setProperty(name, value);
+  skinButtons.forEach((btn, i) => btn.classList.toggle('active', SKIN_IDS[i] === id));
+}
+
+function applySkin(id) {
+  setSkin(id);
+  // no loop runs while paused or after the game ends
+  draw();
+  drawNext();
+  try { localStorage.setItem(SKIN_KEY, id); } catch {}
 }
 
 function showOverlay(title, text, won = false) {
@@ -691,4 +733,16 @@ const modeButtons = MODES.map(m => {
   return btn;
 });
 
+const skinButtons = SKIN_IDS.map(id => {
+  const btn = document.createElement('button');
+  btn.textContent = window.SKINS[id].name;
+  btn.addEventListener('click', () => {
+    btn.blur(); // same reason as the mode buttons
+    applySkin(id);
+  });
+  skinList.appendChild(btn);
+  return btn;
+});
+
+setSkin(savedSkin());
 init();
