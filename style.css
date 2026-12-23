@@ -173,7 +173,9 @@ kbd {
 /* ---- Overlay ---- */
 .overlay {
   position: absolute;
-  inset: 0 auto 0 0;
+  top: 0;
+  left: 0;
+  height: 602px; /* tablero con su borde: el panel derecho es más alto */
   width: 300px; /* solo el tablero: el selector de modo sigue accesible */
   display: flex;
   align-items: center;

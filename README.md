@@ -153,6 +153,8 @@ Para cambiarla, pulsa su botón en la sección **SKIN** del panel derecho. Se ap
    <script src="skins/oceano.js"></script>
    ```
 
+Opcionales: `flash` (destello de las filas limpiadas) y `freeze` (borde y contador del congelado), útiles si el tablero es claro.
+
 En `css` puedes redefinir cualquiera de las variables de `:root` en `style.css`; las que omitas conservan el valor de Retro:
 
 | Variable                                                 | Uso                                                 |
