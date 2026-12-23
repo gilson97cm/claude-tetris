@@ -83,6 +83,8 @@
     ],
     grid: '#ddd3ea',
     icon: '#4a2358',
+    flash: '#7350b8', // the default white and cyan vanish on the light board
+    freeze: '#0e7490',
     css: {
       '--bg': '#f3ecf9',
       '--text': '#4a3f6b',
